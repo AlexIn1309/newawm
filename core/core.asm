@@ -4,11 +4,12 @@ SYS_READ  equ 0
 SYS_EXIT equ 60
 
 section .text
-global init_apps, run_app
+; Quitamos init_apps de global
+global run_app
+; Declaramos que init_apps viene de otro archivo
+extern init_apps 
 
-init_apps:
-    mov byte [cur], 0
-    ret
+; Ya NO definimos init_apps aquí, el linker la tomará de app_manager.asm
 
 run_app:
     call cls_screen
@@ -21,7 +22,7 @@ wait_loop:
     cmp byte [buf], 0
     je wait_loop
     
-    cmp byte [buf], 9
+    cmp byte [buf], 9 ; TAB
     je do_next
     
     cmp byte [buf], 'Q'
@@ -49,6 +50,8 @@ do_exit:
     mov rax, SYS_EXIT
     syscall
 
+; --- Funciones de soporte ---
+
 cls_screen:
     mov rsi, cls_seq
     mov rdx, 7
@@ -75,6 +78,7 @@ draw_nav:
     ret
 
 show_app:
+    ; Aquí podrías usar 'get_current_app_render' de tu app_manager más adelante
     cmp byte [cur], 0
     je .wel
     cmp byte [cur], 1
@@ -117,39 +121,11 @@ print:
 section .data
 cur: db 0
 buf: db 0
-cls_seq: db 0x1B, "[2J", 0x1B, "[1;1H"
-frame_top: db "+------------------------------------------------------------------------------+"
-frame_mid: db "|                                                                              |"
-frame_bot: db "+------------------------------------------------------------------------------+"
-nav_msg: db 10, "[Welcome] [Gato] [Calc]", 10, 10
+; IMPORTANTE: Agregados los ceros terminales para evitar basura en pantalla
+cls_seq: db 0x1B, "[2J", 0x1B, "[1;1H", 0
+frame_top: db "+------------------------------------------------------------------------------+", 10, 0
+frame_mid: db "|                                                                              |", 10, 0
+frame_bot: db "+------------------------------------------------------------------------------+", 10, 0
+nav_msg: db 10, "[Welcome] [Gato] [Calc]", 10, 10, 0
 
-msg_wel:
-    db 10,10
-    db "                    ==============================",10
-    db "                      AWM - Administrador de Ventanas  ",10
-    db "                    ==============================",10,10
-    db "                       Bienvenido a AWM x86_64!",10,10
-    db "                  Presiona TAB para cambiar de app",10
-    db "                  Presiona Q para salir",10,10,0
-
-msg_gato:
-    db 10,10
-    db "                    === GATO - Tres en Raya ===",10,10
-    db "                      | 0 | 1 | 2 ",10
-    db "                    --+---+---",10
-    db "                      | 3 | 4 | 5 ",10
-    db "                    --+---+---",10
-    db "                      | 6 | 7 | 8 ",10,10
-    db "                  Usa 0-8 para celda",10
-    db "                  Enter = confirmar",10,10,0
-
-msg_calc:
-    db 10,10
-    db "                    == CALCULADORA ==",10,10
-    db "                  OPERANDO 1: _",10
-    db "                  OPERADOR:   _",10
-    db "                  OPERANDO 2: _",10
-    db "                  RESULTADO: _",10,10
-    db "                  Digitos: 0-9",10
-    db "                  Operadores: + - * /",10
-    db "                  Enter = calcular",10,10,0
+; Asegúrate de que msg_wel, msg_gato y msg_calc también terminen en , 0 como ya los tienes
